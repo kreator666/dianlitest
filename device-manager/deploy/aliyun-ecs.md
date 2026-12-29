@@ -6,16 +6,19 @@
 
 | 项 | URL |
 |---|---|
-| 系统页面 | https://comedyclaw.cn/dc/ |
-| 后端 API | https://comedyclaw.cn/dc/api/**（nginx 重写为 8081 端口的 `/api/**`） |
+| 系统页面（IP 直连，推荐） | http://47.86.55.179/dc/ |
+| 系统页面（域名） | https://comedyclaw.cn/dc/ |
+| 后端 API | `/dc/api/**`（nginx 重写为 8081 端口的 `/api/**`） |
 | 登录账号 | admin / admin |
 
 ## 架构（与 tou 系统同机隔离）
 
-- 安全组仅放行 80/443，全部走 comedyclaw.cn 的 nginx 默认站点，按路径分流：
+- 安全组仅放行 80/443，全部走 nginx 按路径分流：
   - `location ^~ /dc/api/` → `proxy_pass http://127.0.0.1:8081/api/`（后端只监听 127.0.0.1）
   - `location ^~ /dc/` → `/opt/dc/web/` 静态文件（alias + try_files 回退 index.html）
+  - 80 端口 server 中 `/dc/` 两条 location **必须写在 `location /`(301跳转) 之前**——server 上下文的 `return` 会在 location 匹配前执行，曾因此 301 死循环；只放 `/dc/` 明文 HTTP，其余请求仍跳 HTTPS
   - 与 tou 的 `/api/**`、`/tou*` 无冲突；nginx 配置备份 `frontend.conf.bak.dc.20261229`
+- CORS 全放行（`allowCredentials(false)` + `allowedOriginPattern("*")`）：token 走请求头不用 Cookie，域名/IP/本地开发均可访问
 - 前端构建必须带 base 与 API 前缀（Git Bash 用 cmd 包装防 MSYS 路径污染）：
   ```
   cmd //c "set VITE_API_BASE=/dc/api&& npm run build -- --base=/dc/"
