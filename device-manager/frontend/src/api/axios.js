@@ -1,9 +1,9 @@
 import axios from 'axios'
 import { message } from 'antd'
 
-// 创建 axios 实例，统一 baseURL
+// 创建 axios 实例：baseURL 可通过 VITE_API_BASE 覆盖（生产经 nginx 挂在 /dc/api 下）
 const request = axios.create({
-  baseURL: '/api',
+  baseURL: import.meta.env.VITE_API_BASE || '/api',
   timeout: 30000,
 })
 
